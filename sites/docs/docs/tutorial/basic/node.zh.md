@@ -114,6 +114,8 @@ class UserTaskModel extends RectNodeModel {
 
 LogicFlow对于不同的基础节点，存在一些各基础节点自己特有的形状属性。详情见[API 形状属性](../../api/runtime-model/nodeModel.zh.md#形状属性)。
 
+> **内置矩形的缩放范围：** `rect` 节点的最大宽高至少为 2000；如果载入的初始尺寸更大，最大值会包含这个尺寸。这样，大矩形缩小后仍能通过缩放控制点恢复原始大小。旧版本允许载入大尺寸，却会阻止恢复到 2000 以上。自定义 `RectNodeModel` 子类保持原来的限制；需要固定上限时，请在自定义模型中明确设置 `maxWidth` 和 `maxHeight`。
+
 ```tsx | pure
 class customRectModel extends RectNodeModel {
   initNodeData(data) {

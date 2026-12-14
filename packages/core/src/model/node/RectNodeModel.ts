@@ -30,6 +30,11 @@ export class RectNodeModel<
     // TODO: bug here, 上面更新 properties 会触发 setAttributes，下面再主动调用，会导致触发两次
     this.initNodeData(data)
     this.setAttributes()
+
+    if (this.constructor === RectNodeModel) {
+      this.maxWidth = Math.max(this.maxWidth, this.width)
+      this.maxHeight = Math.max(this.maxHeight, this.height)
+    }
   }
 
   setAttributes() {
