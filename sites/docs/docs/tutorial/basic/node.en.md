@@ -136,6 +136,8 @@ requires modification within the `setAttributes` method or `initNodeData` method
 LogicFlow has some shape attributes specific to each base node.
 See [API Shape Attributes](../../api/runtime-model/nodeModel.en.md#shape-attributes) for details.
 
+> **Built-in rectangle resize bounds:** A `rect` node keeps a maximum width and height of at least 2000, enlarged to include its initially loaded dimensions. After shrinking a larger rectangle, the resize handles can restore its original size. Earlier versions accepted those dimensions when loading but prevented restoring them above 2000. Custom `RectNodeModel` subclasses keep their existing bounds; use a custom model with explicit `maxWidth` and `maxHeight` when you need a fixed ceiling.
+
 ```tsx | pure
 class customRectModel extends RectNodeModel {
   initNodeData(data) {
