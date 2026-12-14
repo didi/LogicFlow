@@ -305,9 +305,9 @@ export class DynamicGroupNodeModel extends RectNodeModel<IGroupNodeProperties> {
    * 1. 折叠分组的宽高
    * 2. 处理分组子节点
    * 3. 处理连线
-   * @param collapse {boolean} true -> 折叠；false -> 展开
+   * @param collapse true 为折叠，false 为展开，省略时切换当前状态
    */
-  toggleCollapse(collapse?: boolean) {
+  toggleCollapse(collapse = !this.isCollapsed) {
     const { graphModel } = this
     const nextCollapseState = !!collapse
     // DONE: 通过 setProperty 设置 isCollapsed 的值 -> 否则无法触发 node:properties-changed 事件

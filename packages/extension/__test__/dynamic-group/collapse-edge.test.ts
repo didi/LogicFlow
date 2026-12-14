@@ -30,6 +30,26 @@ function expandGroup(
   group.toggleCollapse(false)
 }
 
+test('toggleCollapse() alternates child visibility and external edges', () => {
+  const lf = createDynamicGroupLF()
+  lf.render(graphWithSingleExternalEdge())
+  const group = lf.getNodeModelById('group_1') as DynamicGroupNodeModel
+  const initialBounds = group.getBounds()
+
+  group.toggleCollapse()
+  expect(group.isCollapsed).toBe(true)
+  expect(lf.getNodeModelById('inner')?.visible).toBe(false)
+  expect(lf.getEdgeModelById('e_outer_inner')?.visible).toBe(false)
+  expect(getVirtualEdges(lf)).toHaveLength(1)
+
+  group.toggleCollapse()
+  expect(group.isCollapsed).toBe(false)
+  expect(group.getBounds()).toEqual(initialBounds)
+  expect(lf.getNodeModelById('inner')?.visible).toBe(true)
+  expect(lf.getEdgeModelById('e_outer_inner')?.visible).toBe(true)
+  expect(getVirtualEdges(lf)).toHaveLength(0)
+})
+
 describe('dynamic-group collapse edge (#2395)', () => {
   test('E1: collapse → delete virtual edge → expand — edge does not resurrect', () => {
     const lf = createDynamicGroupLF()
