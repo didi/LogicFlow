@@ -393,44 +393,41 @@ export class Snapshot {
     // 在宽画布情况下，getBoundingClientRect可能无法获取到所有元素的边界
     // 因此我们添加一个安全系数来确保能够容纳所有元素
     const safetyFactor = toImageOptions.safetyFactor || 1 // 安全系数，增加10%的空间
+    const safetyMargin = toImageOptions.safetyMargin || 0 // 额外的安全边距
     const actualWidth = bbox.width / SCALE_X
     const actualHeight = bbox.height / SCALE_Y
-    const factorWidth = actualWidth * (safetyFactor - 1)
-    const factorHeight = actualHeight * (safetyFactor - 1)
 
-    // 包含所有元素的最小宽高，确保足够大以容纳所有元素
-    const bboxWidth = Math.ceil(actualWidth + factorWidth)
-    const bboxHeight = Math.ceil(actualHeight + factorHeight)
+    // 包含安全系数的内容区域宽高，确保足够大以容纳所有元素
+    const frameWidth = Math.ceil(actualWidth * safetyFactor)
+    const frameHeight = Math.ceil(actualHeight * safetyFactor)
+
+    // padding 与 safetyMargin 位于内容区域之外，计算 canvas 大小限制时需一并计入，
+    // 超出限制时对整张图片（含 padding、safetyMargin）等比缩放
+    const fullWidth = frameWidth + (padding + safetyMargin) * 2
+    const fullHeight = frameHeight + (padding + safetyMargin) * 2
+    const scaleRatio = this.getCanvasScaleRatio(
+      fullWidth * dpr,
+      fullHeight * dpr,
+    )
+    const canvasWidth = Math.floor(fullWidth * dpr * scaleRatio)
+    const canvasHeight = Math.floor(fullHeight * dpr * scaleRatio)
+
     const canvas = document.createElement('canvas')
-    canvas.style.width = `${bboxWidth}px`
-    canvas.style.height = `${bboxHeight}px`
-
-    // 宽高值 默认加padding 40，保证图形不会紧贴着下载图片
-    // 为宽画布添加额外的安全边距，确保不会裁剪
-    const safetyMargin = toImageOptions.safetyMargin || 0 // 额外的安全边距
-
-    let targetWidth = bboxWidth * dpr
-    let targetHeight = bboxHeight * dpr
-
-    // 超出 canvas 大小限制时，进行等比缩放
-    const scaleRatio = this.getCanvasScaleRatio(targetWidth, targetHeight)
-    if (scaleRatio < 1) {
-      targetWidth = Math.floor(targetWidth * scaleRatio)
-      targetHeight = Math.floor(targetHeight * scaleRatio)
-    }
+    canvas.style.width = `${canvasWidth / dpr}px`
+    canvas.style.height = `${canvasHeight / dpr}px`
+    canvas.width = canvasWidth
+    canvas.height = canvasHeight
 
     // 将导出区域移动到左上角，canvas 绘制的时候是从左上角开始绘制的
-    // 在transform矩阵中加入padding值，确保左侧元素不会被截断
-    // 对这个矩阵进行缩放，否则会导致截断
+    // 四周留出 padding + safetyMargin，内容在安全系数区域内居中，
+    // 所有偏移量均乘以 scaleRatio，保证缩放后仍居中
+    const margin = padding + safetyMargin
+    const offsetLeft = margin + (frameWidth - actualWidth) / 2
+    const offsetTop = margin + (frameHeight - actualHeight) / 2
     ;(copy.lastChild as SVGElement).style.transform =
       `matrix(${scaleRatio}, 0, 0, ${scaleRatio}, ${
-        (-offsetX + TRANSLATE_X) * (1 / SCALE_X) * scaleRatio +
-        padding +
-        factorWidth / 2 +
-        safetyMargin
-      }, ${(-offsetY + TRANSLATE_Y) * (1 / SCALE_Y) * scaleRatio + padding + factorHeight / 2 + safetyMargin})`
-    canvas.width = targetWidth + (padding + safetyMargin) * 2 * dpr
-    canvas.height = targetHeight + (padding + safetyMargin) * 2 * dpr
+        ((-offsetX + TRANSLATE_X) * (1 / SCALE_X) + offsetLeft) * scaleRatio
+      }, ${((-offsetY + TRANSLATE_Y) * (1 / SCALE_Y) + offsetTop) * scaleRatio})`
     const ctx = canvas.getContext('2d')
     if (ctx) {
       // 清空canvas
